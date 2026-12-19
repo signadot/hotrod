@@ -1,0 +1,25 @@
+name: fe-driver-local
+spec:
+  description: dev sandbox for frontend and driver services
+  cluster: demo
+  connection:
+    devboxId: "@{devbox-id}"
+  ttl:
+    duration: 1d
+  local:
+    - name: frontend
+      from:
+        kind: Deployment
+        namespace: hotrod-istio
+        name: frontend
+      mappings:
+        - port: 8080
+          toLocal: "localhost:8080"
+    - name: driver
+      from:
+        kind: Deployment
+        namespace: hotrod-istio
+        name: driver
+      mappings:
+        - port: 8082
+          toLocal: "localhost:8082"

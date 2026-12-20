@@ -8,6 +8,7 @@ import (
 
 	"github.com/dnwe/otelsarama"
 	"github.com/signadot/hotrod/pkg/baggageutils"
+	"github.com/signadot/hotrod/pkg/cartype"
 	"github.com/signadot/hotrod/pkg/config"
 	"github.com/signadot/hotrod/pkg/log"
 	"github.com/signadot/hotrod/pkg/notifications"
@@ -138,6 +139,14 @@ func (consumer *Consumer) processDispatchRequest(msg *sarama.ConsumerMessage) {
 		return
 	}
 
+	carType, err := cartype.Parse(string(dispatchReq.CarType))
+	if err != nil {
+		consumer.logger.For(ctx).Error("error parsing car type", zap.Error(err))
+		span.SetStatus(codes.Error, err.Error())
+		return
+	}
+	dispatchReq.CarType = carType
+
 	// send a notification
 	notificationCtx := consumer.notification.NotificationContext(
 		reqContext, baggageutils.GetRoutingKey(ctx))
@@ -145,14 +154,14 @@ func (consumer *Consumer) processDispatchRequest(msg *sarama.ConsumerMessage) {
 		ID:        fmt.Sprintf("req-%d-finding-driver", reqContext.ID),
 		Timestamp: time.Now(),
 		Context:   notificationCtx,
-		Body:      "Finding an available driver",
+		Body:      fmt.Sprintf("Finding an available %s driver", carType),
 	})
 
-	// find availanble drivers
-	driverIDs := consumer.driverStore.FindDriverIDs(ctx)
+	// find available drivers of the requested car type
+	driverIDs := consumer.driverStore.FindDriverIDs(ctx, carType)
 
 	// populate current driver's locations
-	drivers, err := consumer.driverStore.GetDriversLocation(ctx, driverIDs)
+	drivers, err := consumer.driverStore.GetDriversLocation(ctx, driverIDs, carType)
 	if err != nil {
 		span.SetStatus(codes.Error, err.Error())
 		return
@@ -171,6 +180,6 @@ func (consumer *Consumer) processDispatchRequest(msg *sarama.ConsumerMessage) {
 		ID:        fmt.Sprintf("req-%d-dispatched-driver", reqContext.ID),
 		Timestamp: time.Now(),
 		Context:   notificationCtx,
-		Body:      fmt.Sprintf("Driver %s arriving in %s", bestDriver.DriverID, bestDriver.ETA.String()),
+		Body:      fmt.Sprintf("Driver %s arriving in %s (%s)", bestDriver.DriverID, bestDriver.ETA.String(), carType),
 	})
 }

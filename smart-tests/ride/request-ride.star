@@ -17,7 +17,7 @@ SESSION = random.randint(100000, 999999)
 
 res = http.post(
     url=FRONTEND + "/dispatch",
-    json_body={"sessionID": SESSION, "requestID": 1, "pickupLocationID": 1, "dropoffLocationID": 731},
+    json_body={"sessionID": SESSION, "requestID": 1, "pickupLocationID": 1, "dropoffLocationID": 731, "carType": "XL"},
     capture=True,
     name="requestRide",
 )

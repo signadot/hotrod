@@ -22,6 +22,7 @@ import (
 	"math/rand"
 	"sync"
 
+	"github.com/signadot/hotrod/pkg/cartype"
 	"github.com/signadot/hotrod/pkg/config"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -48,8 +49,9 @@ func newDriverStore(tracer trace.Tracer, logger log.Factory) *driverStore {
 	}
 }
 
-// FindDriverIDs finds IDs of drivers who are near the location.
-func (s *driverStore) FindDriverIDs(ctx context.Context) []string {
+// FindDriverIDs finds IDs of drivers of the requested car type who are near
+// the location. The store is simulated, so every generated driver matches.
+func (s *driverStore) FindDriverIDs(ctx context.Context, carType cartype.Type) []string {
 	ctx, span := s.tracer.Start(ctx, "FindDriverIDs", trace.WithSpanKind(trace.SpanKindClient))
 	defer span.End()
 
@@ -62,11 +64,12 @@ func (s *driverStore) FindDriverIDs(ctx context.Context) []string {
 		drivers[i] = fmt.Sprintf("%sT7%05dC%s",
 			config.GetDriverIDPrefix(), rand.Int()%100000, config.GetDriverIDSuffix())
 	}
-	s.logger.For(ctx).Info("Found drivers", zap.Strings("drivers", drivers))
+	s.logger.For(ctx).Info("Found drivers", zap.Strings("drivers", drivers), zap.String("carType", string(carType)))
 	return drivers
 }
 
-func (s *driverStore) GetDriversLocation(ctx context.Context, driverIDs []string) ([]*Driver, error) {
+func (s *driverStore) GetDriversLocation(ctx context.Context, driverIDs []string,
+	carType cartype.Type) ([]*Driver, error) {
 	ctx, span := s.tracer.Start(ctx, "GetDriversLocation", trace.WithSpanKind(trace.SpanKindClient))
 	defer span.End()
 
@@ -75,7 +78,7 @@ func (s *driverStore) GetDriversLocation(ctx context.Context, driverIDs []string
 		var drv Driver
 		var err error
 		for i := 0; i < 3; i++ {
-			drv, err = s.GetDriver(ctx, driverID)
+			drv, err = s.GetDriver(ctx, driverID, carType)
 			if err == nil {
 				break
 			}
@@ -90,13 +93,15 @@ func (s *driverStore) GetDriversLocation(ctx context.Context, driverIDs []string
 		drivers[i] = &Driver{
 			DriverID:    driverID,
 			Coordinates: drv.Coordinates,
+			CarType:     drv.CarType,
 		}
 	}
 	return drivers, nil
 }
 
 // GetDriver returns driver and the current car location
-func (s *driverStore) GetDriver(ctx context.Context, driverID string) (Driver, error) {
+func (s *driverStore) GetDriver(ctx context.Context, driverID string,
+	carType cartype.Type) (Driver, error) {
 	ctx, span := s.tracer.Start(ctx, "GetDriver", trace.WithSpanKind(trace.SpanKindClient))
 	span.SetAttributes(
 		attribute.
@@ -118,6 +123,7 @@ func (s *driverStore) GetDriver(ctx context.Context, driverID string) (Driver, e
 	return Driver{
 		DriverID:    driverID,
 		Coordinates: fmt.Sprintf("%d,%d", rand.Int()%1000, rand.Int()%1000),
+		CarType:     carType,
 	}, nil
 }
 

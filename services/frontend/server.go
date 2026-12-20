@@ -33,6 +33,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/signadot/hotrod/pkg/baggageutils"
+	"github.com/signadot/hotrod/pkg/cartype"
 	"github.com/signadot/hotrod/pkg/config"
 	"github.com/signadot/hotrod/pkg/httperr"
 	"github.com/signadot/hotrod/pkg/log"
@@ -158,6 +159,14 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// validate and normalize the requested car type
+	carType, err := cartype.Parse(string(dispatchReq.CarType))
+	if httperr.HandleError(w, err, http.StatusBadRequest) {
+		s.logger.For(ctx).Error("invalid car type", zap.String("carType", string(dispatchReq.CarType)))
+		return
+	}
+	dispatchReq.CarType = carType
+
 	// get request context
 	reqContext := &notifications.RequestContext{
 		ID:                dispatchReq.RequestID,
@@ -180,7 +189,7 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 		ID:        fmt.Sprintf("req-%d-frontend-dispatching-driver", dispatchReq.RequestID),
 		Timestamp: time.Now(),
 		Context:   s.notification.NotificationContext(reqContext, baggageutils.GetRoutingKey(ctx)),
-		Body:      "Processing dispatch driver request",
+		Body:      fmt.Sprintf("Processing dispatch driver request (%s)", dispatchReq.CarType),
 	})
 
 	// resolve locations

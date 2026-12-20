@@ -97,6 +97,7 @@ func (d *dispatcher) DispatchDriver(ctx context.Context, req *DispatchRequest,
 	driverRequest := driver.DispatchRequest{
 		PickupLocation:  pickupLoc,
 		DropoffLocation: dropoffLoc,
+		CarType:         req.CarType,
 	}
 	msgBody, err := json.Marshal(driverRequest)
 	if err != nil {

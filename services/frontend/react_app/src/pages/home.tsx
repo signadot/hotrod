@@ -2,6 +2,7 @@ import {MainLayout} from "../components/layouts";
 import {
     Box,
     Button,
+    ButtonGroup,
     Card,
     CardBody,
     CardHeader,
@@ -26,6 +27,7 @@ import {useLogs} from "../hooks/useLogs.tsx";
 import {NotificationResponse} from "../types/notifications.ts";
 import {useGetRequestArrival} from "../hooks/useGetRequestArrival.tsx";
 import Countdown, {CountdownRenderProps} from "react-countdown";
+import {CAR_TYPES, CarType} from "../types/carType.ts";
 
 const countdownRenderer = ({minutes, seconds, driverName, driverPlate, props }: CountdownRenderProps & { driverName: string, driverPlate: string }) => {
     if (minutes === 0 && seconds === 0) {
@@ -41,6 +43,7 @@ export const HomePage = () => {
     const [locations, setLocations] = useState<Locations | undefined>();
 
     const [selectedLocations, setSelectedLocations] = useState({pickupId: -1, dropoffId: -1});
+    const [carType, setCarType] = useState<CarType>("Standard");
     const {logs, addNewLog, addErrorEntry, addInformationEntry} = useLogs();
     const lastRequestedDrive = useGetRequestArrival(logs);
 
@@ -100,7 +103,8 @@ export const HomePage = () => {
             sessionID: sessionID,
             requestID: requestID,
             pickupLocationID: pickupId,
-            dropoffLocationID: dropoffId
+            dropoffLocationID: dropoffId,
+            carType: carType,
         }
 
         const pickupLocation = locations?.Locations.find(l => l.id === pickupId);
@@ -108,7 +112,7 @@ export const HomePage = () => {
 
         toast({
             title: 'Hotrod::Ride requested.',
-            description: `Ride requested to ${dropoffLocation?.name}`,
+            description: `Ride requested to ${dropoffLocation?.name} (${carType})`,
             status: 'success',
             duration: 9000,
             isClosable: true,
@@ -122,7 +126,7 @@ export const HomePage = () => {
             messageType: "info",
             service: 'browser',
             date: new Date(),
-            status: 'Requesting a ride.'
+            status: `Requesting a ride (${carType}).`
         });
 
         try {
@@ -172,6 +176,23 @@ export const HomePage = () => {
                                         }))}
                                         selectedLocationID={selectedLocations.dropoffId}
                                     />
+                                </Box>
+                                <Box>
+                                    <Text mb={2} fontWeight='medium'>Car type</Text>
+                                    <ButtonGroup isAttached variant='outline' w='100%'>
+                                        {CAR_TYPES.map(type => (
+                                            <Button
+                                                key={type}
+                                                flex={1}
+                                                variant={carType === type ? 'solid' : 'outline'}
+                                                colorScheme={carType === type ? 'cyan' : undefined}
+                                                aria-pressed={carType === type}
+                                                onClick={() => setCarType(type)}
+                                            >
+                                                {type}
+                                            </Button>
+                                        ))}
+                                    </ButtonGroup>
                                 </Box>
                                 <Box>
                                     <Button

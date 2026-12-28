@@ -9,11 +9,17 @@ on:
 env:
   GO_VERSION: "1.27"
 
+# No access by default; each job grants only what it needs.
+permissions: {}
+
 jobs:
 
   # run change detection
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     # Set job outputs to values from filter step
     outputs:
       location: ${{ steps.filter.outputs.location }}
@@ -48,6 +54,8 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     needs: [ changes ]
     env:
       DOCKER_CLI_EXPERIMENTAL: "enabled"
@@ -95,6 +103,8 @@ jobs:
 
   sandbox-route:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.route == 'true' }}
     needs: [ build, changes ]
     env:
@@ -169,6 +179,8 @@ jobs:
 
   sandbox-frontend:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.frontend == 'true' }}
     needs: [ build, changes ]
     env:
@@ -217,6 +229,8 @@ jobs:
 
   sandbox-location:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.location == 'true' }}
     needs: [ build, changes ]
     env:
@@ -266,6 +280,8 @@ jobs:
 
   sandbox-driver:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.driver == 'true' }}
     needs: [ build, changes ]
     env:
